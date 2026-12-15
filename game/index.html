@@ -1,0 +1,91 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>The Gilded Eye — Spot the Difference</title>
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:Georgia,'Times New Roman',serif;background:radial-gradient(1200px 700px at 50% -10%,#3a2a5e,#14101f 60%,#0b0814);color:#f3e5c3;min-height:100vh;overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 28px 8px}
+h1{font-size:34px;letter-spacing:6px;font-weight:400;background:linear-gradient(180deg,#ffe9b0,#c9962e);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none}
+.sub{letter-spacing:3px;font-size:11px;color:#b9a6d9;text-transform:uppercase}
+.hud{display:flex;gap:14px;align-items:center}
+.pill{background:linear-gradient(180deg,rgba(255,233,176,.14),rgba(255,233,176,.04));border:1px solid #c9962e88;border-radius:999px;padding:8px 18px;font-size:16px;min-width:128px;text-align:center}
+.pill b{color:#ffe9b0;font-size:20px}
+button{font-family:inherit;cursor:pointer;background:linear-gradient(180deg,#e8c87a,#a87c24);color:#241a05;border:0;border-radius:999px;padding:10px 22px;font-size:15px;letter-spacing:1px;box-shadow:0 4px 18px #0009}
+button:hover{filter:brightness(1.12)}button.ghost{background:transparent;color:#ffe9b0;border:1px solid #c9962e}
+#stage{display:flex;gap:22px;justify-content:center;padding:10px 26px}
+.panel{position:relative;width:calc(50vw - 40px);max-width:760px;aspect-ratio:4/3;border:3px solid #c9962e;border-radius:14px;overflow:hidden;box-shadow:0 24px 60px #000c, inset 0 0 0 2px #000}
+.panel img{width:100%;height:100%;object-fit:cover;display:block}
+.panel canvas{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;top:10px;left:12px;background:#14101fd9;border:1px solid #c9962e;border-radius:8px;padding:3px 12px;letter-spacing:2px;font-size:12px;z-index:3}
+#bar{display:flex;justify-content:center;gap:16px;align-items:center;padding:6px}
+#msg{font-size:17px;color:#ffe9b0;min-height:24px;text-align:center;font-style:italic}
+.overlay{position:fixed;inset:0;background:rgba(8,5,16,.78);display:flex;align-items:center;justify-content:center;z-index:9;backdrop-filter:blur(3px)}
+.card{background:linear-gradient(180deg,#241a3d,#150f26);border:2px solid #c9962e;border-radius:20px;padding:44px 58px;text-align:center;box-shadow:0 30px 80px #000;max-width:640px}
+.card h2{font-size:42px;letter-spacing:5px;font-weight:400;color:#ffe9b0;margin-bottom:12px}
+.card p{color:#d8c9ee;line-height:1.65;font-size:16px;margin-bottom:22px}
+.hidden{display:none!important}
+.dots{display:flex;gap:8px;justify-content:center}.dot{width:13px;height:13px;border-radius:50%;border:1px solid #c9962e}.dot.on{background:#ffe9b0;box-shadow:0 0 10px #ffe9b0}
+</style></head><body>
+<header><div><h1>THE GILDED EYE</h1><div class="sub">A spot-the-difference salon</div></div>
+<div class="hud"><div class="pill">Round <b id="lvl">1</b> / 5</div><div class="pill" id="difftag">Easy</div><div class="pill">Remaining <b id="left">7</b></div><div class="pill">Time <b id="time">0:00</b></div><div class="pill">Score <b id="score">0</b></div></div></header>
+<div id="stage">
+<div class="panel" id="pA"><span class="tag">ORIGINAL</span><img id="imgA" alt=""><canvas id="cvA"></canvas></div>
+<div class="panel" id="pB"><span class="tag">ALTERED</span><img id="imgB" alt=""><canvas id="cvB"></canvas></div>
+</div>
+<div id="msg">Study both paintings. Click every difference you find — on either side.</div>
+<div id="bar"><div class="dots" id="dots"></div><button class="ghost" id="hint">Hint (−150)</button><button class="ghost" id="restart">Restart round</button></div>
+
+<div class="overlay" id="menu"><div class="card"><h2>THE GILDED EYE</h2>
+<p>Five gilded scenes hang in the salon, from an easy palace ballroom to a hard twilight garden. Each altered twin hides <b>seven differences</b> — a piano turned cream-white, a peacock in sapphire instead of emerald, a crescent moon vanished from the sky. The rounds grow subtler as you go; find them all, quickly and cleanly, for the highest score.</p>
+<p>Click a difference on either painting · H for hint · R to restart</p>
+<button id="play">Enter the Salon</button></div></div>
+<div class="overlay hidden" id="win"><div class="card"><h2 id="winTitle">Masterpiece Complete</h2><p id="winText"></p><button id="next">Next Painting</button></div></div>
+
+<script>
+const LEVELS=[
+{name:"The Palace Ballroom",diff:"Easy",ar:"4/3",imgA:"assets/scene3.jpg",imgB:"assets/scene3-alt.jpg",diffs:[{x:0.232,y:0.755,rx:0.15,ry:0.105,r:0.1},{x:0.436,y:0.875,rx:0.365,ry:0.12,r:0.1},{x:0.873,y:0.652,rx:0.058,ry:0.058,r:0.048},{x:0.065,y:0.75,rx:0.052,ry:0.056,r:0.051},{x:0.175,y:0.887,rx:0.064,ry:0.041,r:0.049},{x:0.845,y:0.265,rx:0.035,ry:0.06,r:0.064},{x:0.095,y:0.339,rx:0.068,ry:0.24,r:0.09}]},
+{name:"The Lantern Market",diff:"Medium",ar:"4/3",imgA:"assets/scene2.jpg",imgB:"assets/scene2-alt.jpg",diffs:[{x:0.855,y:0.08,rx:0.044,ry:0.047,r:0.048},{x:0.202,y:0.652,rx:0.032,ry:0.022,r:0.048},{x:0.367,y:0.888,rx:0.144,ry:0.084,r:0.085},{x:0.964,y:0.668,rx:0.042,ry:0.048,r:0.048},{x:0.945,y:0.823,rx:0.052,ry:0.05,r:0.048},{x:0.284,y:0.47,rx:0.032,ry:0.053,r:0.048},{x:0.471,y:0.122,rx:0.034,ry:0.041,r:0.048}]},
+{name:"The Royal Conservatory",diff:"Medium",ar:"3/2",imgA:"assets/scene1.jpg",imgB:"assets/scene1-alt.jpg",diffs:[{x:0.745,y:0.74,rx:0.078,ry:0.168,r:0.085},{x:0.925,y:0.308,rx:0.07,ry:0.11,r:0.075},{x:0.855,y:0.535,rx:0.045,ry:0.045,r:0.055},{x:0.544,y:0.925,rx:0.066,ry:0.037,r:0.053},{x:0.354,y:0.758,rx:0.026,ry:0.03,r:0.048},{x:0.041,y:0.717,rx:0.048,ry:0.049,r:0.055},{x:0.248,y:0.445,rx:0.045,ry:0.045,r:0.048}]},
+{name:"The Palace Library",diff:"Hard",ar:"4/3",imgA:"assets/scene4.jpg",imgB:"assets/scene4-alt.jpg",diffs:[{x:0.376,y:0.897,rx:0.085,ry:0.054,r:0.073},{x:0.745,y:0.6,rx:0.053,ry:0.067,r:0.053},{x:0.66,y:0.615,rx:0.022,ry:0.047,r:0.042},{x:0.625,y:0.726,rx:0.037,ry:0.043,r:0.042},{x:0.946,y:0.347,rx:0.026,ry:0.044,r:0.042},{x:0.435,y:0.478,rx:0.044,ry:0.032,r:0.042},{x:0.5,y:0.677,rx:0.053,ry:0.048,r:0.042}]},
+{name:"The Twilight Garden",diff:"Hard",ar:"4/3",imgA:"assets/scene5.jpg",imgB:"assets/scene5-alt.jpg",diffs:[{x:0.665,y:0.075,rx:0.031,ry:0.043,r:0.042},{x:0.965,y:0.135,rx:0.029,ry:0.039,r:0.042},{x:0.493,y:0.839,rx:0.03,ry:0.038,r:0.042},{x:0.365,y:0.485,rx:0.025,ry:0.032,r:0.042},{x:0.769,y:0.316,rx:0.038,ry:0.077,r:0.063},{x:0.83,y:0.711,rx:0.059,ry:0.055,r:0.049},{x:0.135,y:0.845,rx:0.039,ry:0.036,r:0.042}]}];
+let lvl=0,found=new Set(),score=0,seconds=0,timer=null,playing=false,hintIdx=-1;
+const $=id=>document.getElementById(id);
+function render(){
+ for(const side of["A","B"]){const cv=$("cv"+side),p=$("p"+side);cv.width=p.clientWidth*2;cv.height=p.clientHeight*2;
+  const ctx=cv.getContext("2d");ctx.clearRect(0,0,cv.width,cv.height);
+  LEVELS[lvl].diffs.forEach((d,i)=>{if(!found.has(i)&&i!==hintIdx)return;
+   const x=d.x*cv.width,y=d.y*cv.height,rx=d.rx*cv.width,ry=d.ry*cv.height;
+   ctx.save();ctx.strokeStyle=i===hintIdx&&!found.has(i)?"#7dd7ff":"#ffe9b0";ctx.lineWidth=5;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=16;
+   ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,7);ctx.stroke();
+   if(found.has(i)){ctx.fillStyle="#ffe9b0";ctx.font=`bold ${Math.max(20,Math.min(38,Math.min(rx,ry)*.8))}px Georgia`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("✓",x,y-ry-16);}
+   ctx.restore();});}
+ $("left").textContent=LEVELS[lvl].diffs.length-found.size;$("lvl").textContent=lvl+1;$("score").textContent=score;
+ $("dots").innerHTML=LEVELS[lvl].diffs.map((_,i)=>`<span class="dot${found.has(i)?" on":""}"></span>`).join("");}
+function startLevel(n){lvl=n;found=new Set();hintIdx=-1;seconds=0;playing=true;
+ document.querySelectorAll(".panel").forEach(pn=>pn.style.aspectRatio=LEVELS[lvl].ar);$("imgA").src=LEVELS[lvl].imgA;$("imgB").src=LEVELS[lvl].imgB;
+ $("difftag").textContent=LEVELS[lvl].diff;$("msg").textContent=LEVELS[lvl].name+" · "+LEVELS[lvl].diff+" — seven differences hide in the altered painting.";
+ clearInterval(timer);timer=setInterval(()=>{if(!playing)return;seconds++;
+  $("time").textContent=Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");},1000);
+ $("time").textContent="0:00";setTimeout(render,60);}
+function clickPanel(e){if(!playing)return;const r=e.currentTarget.getBoundingClientRect();
+ const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+ let best=-1,bd=1e9;LEVELS[lvl].diffs.forEach((d,i)=>{if(found.has(i))return;
+  const dist=Math.hypot(d.x-x,(d.y-y)*0.75);if(dist<bd){bd=dist;best=i;}});
+ if(best>=0&&bd<LEVELS[lvl].diffs[best].r){found.add(best);hintIdx=-1;const gain=Math.max(100,500-seconds*2);score+=gain;
+  $("msg").textContent=`Found — ${found.size} of 7. +${gain} points.`;
+  if(found.size===7){playing=false;clearInterval(timer);const bonus=Math.max(0,900-seconds*5);score+=bonus;
+   $("winTitle").textContent=lvl===4?"Grand Master of the Gilded Eye":"Masterpiece Complete";
+   $("winText").textContent=`${LEVELS[lvl].name} solved in ${$("time").textContent} with a time bonus of ${bonus}. Total score ${score}.`;
+   $("next").textContent=lvl===4?"Play Again":"Next Painting";$("win").classList.remove("hidden");}}
+ else{score=Math.max(0,score-50);$("msg").textContent="Not there — the salon deducts 50 points. Look again.";
+  e.currentTarget.animate([{transform:"translateX(0)"},{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"translateX(0)"}],{duration:240});}
+ render();}
+$("pA").onclick=clickPanel;$("pB").onclick=clickPanel;
+function hint(){if(!playing)return;const rest=LEVELS[lvl].diffs.map((_,i)=>i).filter(i=>!found.has(i));
+ if(!rest.length)return;hintIdx=rest[Math.floor(Math.random()*rest.length)];score=Math.max(0,score-150);
+ $("msg").textContent="A blue ring glimmers where a difference hides. −150 points.";render();
+ setTimeout(()=>{hintIdx=-1;render();},2600);}
+$("hint").onclick=hint;$("restart").onclick=()=>startLevel(lvl);
+$("play").onclick=()=>{$("menu").classList.add("hidden");score=0;startLevel(0);};
+$("next").onclick=()=>{$("win").classList.add("hidden");if(lvl===4){score=0;startLevel(0);}else startLevel(lvl+1);};
+addEventListener("keydown",e=>{if(e.key==="h"||e.key==="H")hint();if(e.key==="r"||e.key==="R")startLevel(lvl);});
+addEventListener("resize",render);
+$("imgA").src=LEVELS[0].imgA;$("imgB").src=LEVELS[0].imgB;setTimeout(render,120);
+</script></body></html>
