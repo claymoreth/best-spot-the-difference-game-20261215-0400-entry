@@ -16,3 +16,5 @@ gilded.
 
 Static game under `game/` (open `game/index.html`), no network, keyboard + mouse
 (H = hint, R = restart). `main.ts` (Node 22) hands the entry in via `vendor/makefun-game.ts`.
+
+Entered in [best-spot-the-difference-game-20261215-0400](https://make.fun/bounty/best-spot-the-difference-game-20261215-0400) on make.fun.
